@@ -9,21 +9,12 @@ import view.ViewSnakeGame;
 
 public class ControllerSnakeGame extends AbstractController {
 
-    private ViewSnakeGame viewGame;
-
     public ControllerSnakeGame() {
+        this(new InputMap("layouts/arena.lay"));
+    }
 
-        super(
-            new SnakeGame(
-                new InputMap("layouts/arena.lay"),
-                10000,
-                500
-            )
-        );
-
-        SnakeGame snakeGame = (SnakeGame) game;
-
-        InputMap map = new InputMap("layouts/arena.lay");
+    private ControllerSnakeGame(InputMap map) {
+        super(new SnakeGame(map, 10000, 500));
 
         PanelSnakeGame panel =
                 new PanelSnakeGame(
@@ -33,7 +24,7 @@ public class ControllerSnakeGame extends AbstractController {
                         map.getStart_snakes(),
                         map.getStart_items());
 
-        viewGame = new ViewSnakeGame(panel);
+        ViewSnakeGame viewGame = new ViewSnakeGame(panel);
         viewCommand = new ViewCommand();
         viewCommand.setController(this);
         setState(new InitialState());

@@ -13,6 +13,7 @@ public class Snake {
 	private ColorSnake colorSnake;
 	private boolean isInvincible;
 	private boolean isSick;
+	private int invincibilityTurnsRemaining;
 	
 	public Snake (FeaturesSnake feature) {
 		
@@ -25,6 +26,7 @@ public class Snake {
 		this.colorSnake = feature.getColorSnake();
 		this.isInvincible = feature.isInvincible();
 		this.isSick = feature.isSick();
+		this.invincibilityTurnsRemaining = 0;
 	}
 
 	public ArrayList<Position> getPositions() {
@@ -50,6 +52,15 @@ public class Snake {
 	}
 	public void setInvincible(boolean isInvincible) {
 		this.isInvincible = isInvincible;
+	}
+	public void activateInvincibility(int turns) {
+		this.isInvincible = true;
+		this.invincibilityTurnsRemaining = turns;
+	}
+	public void decrementInvincibilityTurn() {
+		if (invincibilityTurnsRemaining > 0 && --invincibilityTurnsRemaining == 0) {
+			isInvincible = false;
+		}
 	}
 	public boolean isSick() {
 		return isSick;

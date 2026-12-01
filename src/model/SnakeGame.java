@@ -5,20 +5,25 @@ import java.util.ArrayList;
 import utils.AgentAction;
 import utils.FeaturesItem;
 import utils.FeaturesSnake;
+import utils.ItemType;
 import utils.Position;
 
 public class SnakeGame extends Game{
+
+    private static final int INVINCIBILITY_DURATION = 30;
+    private static final int INVINCIBILITY_ITEM_RESPAWN_DELAY = 60;
 	
-    private InputMap map;
+    private final InputMap map;
     private final AgentStrategy agentStrategy;
 
 	// liste d'agent
     private ArrayList<Snake> snakes;
     private ArrayList<FeaturesItem> items;
+    private int invincibilityItemRespawnTurns;
 
 
     public SnakeGame(InputMap map, int maxTurn, long time) {
-        this(map, maxTurn, time, new RandomAgentStrategy());
+        this(map, maxTurn, time, new DiagonalAppleStrategy());
     }
 
     public SnakeGame(InputMap map, int maxTurn, long time, AgentStrategy agentStrategy) {
@@ -38,6 +43,9 @@ public class SnakeGame extends Game{
 		}
 
 		items = new ArrayList<FeaturesItem>(map.getStart_items());
+		ensureItemExists(ItemType.APPLE);
+		ensureItemExists(ItemType.INVINCIBILITY_BALL);
+		invincibilityItemRespawnTurns = 0;
 	}
 
 	protected Snake createSnake(FeaturesSnake featuresSnake) {
@@ -46,28 +54,95 @@ public class SnakeGame extends Game{
 
 	@Override
 	protected void takeTurn() {
+	    updateInvincibilityItemRespawn();
+	    ArrayList<Snake> protectedAtStart = new ArrayList<>();
 	    for (Snake snake : snakes) {
-	        AgentAction action = agentStrategy.chooseAction(snake, this);
-	        if (action != null) {
-	            moveAgent(snake, action);
+	        if (snake.isInvincible()) {
+	            protectedAtStart.add(snake);
 	        }
 	    }
+
+	    // La liste peut changer si un serpent est éliminé pendant le tour.
+	    for (Snake snake : new ArrayList<>(snakes)) {
+	        if (!snakes.contains(snake)) {
+	            continue;
+	        }
+	        AgentAction action = agentStrategy.chooseAction(snake, this);
+	        if (action != null && isLegalMove(snake, action)) {
+	            moveAgent(snake, action);
+	        } else if (!hasLegalMove(snake)) {
+	            snakes.remove(snake);
+	        }
+	    }
+
+	    for (Snake snake : protectedAtStart) {
+	        snake.decrementInvincibilityTurn();
+	    }
+	}
+
+	private boolean hasLegalMove(Snake snake) {
+	    for (AgentAction action : AgentAction.values()) {
+	        if (isLegalMove(snake, action)) {
+	            return true;
+	        }
+	    }
+	    return false;
 	}
 
 	public boolean isLegalMove(Snake agent, AgentAction action) {
 	    if (agent == null || action == null || agent.getPositions().isEmpty()) {
 	        return false;
 	    }
+	    if (agent.getPositions().size() > 1 && isOpposite(action, agent.getLastAction())) {
+	        return false;
+	    }
 
-	    Position head = agent.getPositions().get(0);
-	    int nextX = wrap(head.getX() + deltaX(action), map.getSizeX());
-	    int nextY = wrap(head.getY() + deltaY(action), map.getSizeY());
-	    return !map.get_walls()[nextX][nextY];
+	    Position nextPosition = getNextPosition(agent, action);
+	    int nextX = nextPosition.getX();
+	    int nextY = nextPosition.getY();
+	    if (map.get_walls()[nextX][nextY]) {
+	        return false;
+	    }
+	    if (occupiesBody(agent, nextX, nextY)) {
+	        return false;
+	    }
+
+	    Snake otherSnake = findSnakeAt(nextX, nextY, agent);
+	    return otherSnake == null
+	            || otherSnake.isInvincible()
+	            || agent.getPositions().size() > otherSnake.getPositions().size();
+	}
+
+	private boolean isOpposite(AgentAction action, AgentAction currentDirection) {
+	    if (currentDirection == null) {
+	        return false;
+	    }
+	    return (action == AgentAction.MOVE_UP && currentDirection == AgentAction.MOVE_DOWN)
+	            || (action == AgentAction.MOVE_DOWN && currentDirection == AgentAction.MOVE_UP)
+	            || (action == AgentAction.MOVE_LEFT && currentDirection == AgentAction.MOVE_RIGHT)
+	            || (action == AgentAction.MOVE_RIGHT && currentDirection == AgentAction.MOVE_LEFT);
 	}
 
 	public void moveAgent(Snake agent, AgentAction action) {
 	    if (!isLegalMove(agent, action)) {
 	        return;
+	    }
+
+	    Position nextPosition = getNextPosition(agent, action);
+	    int nextX = nextPosition.getX();
+	    int nextY = nextPosition.getY();
+
+	    Snake otherSnake = findSnakeAt(nextX, nextY, agent);
+	    if (otherSnake != null) {
+	        if (otherSnake.isInvincible()) {
+	            snakes.remove(agent);
+	            return;
+	        }
+
+	        snakes.remove(otherSnake);
+	        for (int i = 0; i < otherSnake.getPositions().size(); i++) {
+	            agent.grow();
+	        }
 	    }
 
 	    ArrayList<Position> positions = agent.getPositions();
@@ -77,35 +152,129 @@ public class SnakeGame extends Game{
 	    }
 
 	    Position head = positions.get(0);
-	    head.setX(wrap(head.getX() + deltaX(action), map.getSizeX()));
-	    head.setY(wrap(head.getY() + deltaY(action), map.getSizeY()));
+	    head.setX(nextX);
+	    head.setY(nextY);
 	    agent.setLastAction(action);
-	}
 
-	private int deltaX(AgentAction action) {
-	    switch (action) {
-	    case MOVE_LEFT:
-	        return -1;
-	    case MOVE_RIGHT:
-	        return 1;
-	    default:
-	        return 0;
+	    FeaturesItem eatenItem = findItemAt(nextX, nextY);
+	    if (eatenItem != null) {
+	        items.remove(eatenItem);
+	        if (eatenItem.getItemType() == ItemType.APPLE) {
+	            agent.grow();
+	            spawnItem(ItemType.APPLE);
+	        } else if (eatenItem.getItemType() == ItemType.INVINCIBILITY_BALL) {
+	            agent.activateInvincibility(INVINCIBILITY_DURATION);
+	            invincibilityItemRespawnTurns = INVINCIBILITY_ITEM_RESPAWN_DELAY;
+	        }
 	    }
 	}
 
-	private int deltaY(AgentAction action) {
+	private Snake findSnakeAt(int x, int y, Snake excludedSnake) {
+	    for (Snake snake : snakes) {
+	        if (snake != excludedSnake && occupies(snake, x, y)) {
+	            return snake;
+	        }
+	    }
+	    return null;
+	}
+
+	private boolean occupies(Snake snake, int x, int y) {
+	    for (Position position : snake.getPositions()) {
+	        if (position.getX() == x && position.getY() == y) {
+	            return true;
+	        }
+	    }
+	    return false;
+	}
+
+	private boolean occupiesBody(Snake snake, int x, int y) {
+	    for (int i = 1; i < snake.getPositions().size(); i++) {
+	        Position position = snake.getPositions().get(i);
+	        if (position.getX() == x && position.getY() == y) {
+	            return true;
+	        }
+	    }
+	    return false;
+	}
+
+	private FeaturesItem findItemAt(int x, int y) {
+	    for (FeaturesItem item : items) {
+	        if (item.getX() == x && item.getY() == y) {
+	            return item;
+	        }
+	    }
+	    return null;
+	}
+
+	private void ensureItemExists(ItemType itemType) {
+	    for (FeaturesItem item : items) {
+	        if (item.getItemType() == itemType) {
+	            return;
+	        }
+	    }
+	    spawnItem(itemType);
+	}
+
+	private void updateInvincibilityItemRespawn() {
+	    if (invincibilityItemRespawnTurns == 0) {
+	        return;
+	    }
+
+	    invincibilityItemRespawnTurns--;
+	    if (invincibilityItemRespawnTurns == 0
+	            && !spawnItem(ItemType.INVINCIBILITY_BALL)) {
+	        invincibilityItemRespawnTurns = 1;
+	    }
+	}
+
+	private boolean spawnItem(ItemType itemType) {
+	    ArrayList<Position> availablePositions = new ArrayList<>();
+	    for (int x = 0; x < map.getSizeX(); x++) {
+	        for (int y = 0; y < map.getSizeY(); y++) {
+	            if (map.get_walls()[x][y] || isOccupiedBySnake(x, y)
+	                    || findItemAt(x, y) != null) {
+	                continue;
+	            }
+	            availablePositions.add(new Position(x, y));
+	        }
+	    }
+
+	    if (!availablePositions.isEmpty()) {
+	        int randomIndex = (int) (Math.random() * availablePositions.size());
+	        Position position = availablePositions.get(randomIndex);
+	        items.add(new FeaturesItem(position.getX(), position.getY(), itemType));
+	        return true;
+	    }
+	    return false;
+	}
+
+	private boolean isOccupiedBySnake(int x, int y) {
+	    return findSnakeAt(x, y, null) != null;
+	}
+
+	private Position getNextPosition(Snake snake, AgentAction action) {
+	    Position head = snake.getPositions().get(0);
+	    int x = head.getX();
+	    int y = head.getY();
+
 	    switch (action) {
 	    case MOVE_UP:
-	        return -1;
+	        y--;
+	        break;
 	    case MOVE_DOWN:
-	        return 1;
-	    default:
-	        return 0;
+	        y++;
+	        break;
+	    case MOVE_LEFT:
+	        x--;
+	        break;
+	    case MOVE_RIGHT:
+	        x++;
+	        break;
 	    }
-	}
 
-	private int wrap(int coordinate, int size) {
-	    return (coordinate + size) % size;
+	    x = (x + map.getSizeX()) % map.getSizeX();
+	    y = (y + map.getSizeY()) % map.getSizeY();
+	    return new Position(x, y);
 	}
 
 	public ArrayList<Snake> getSnakes() {

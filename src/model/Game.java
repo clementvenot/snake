@@ -17,7 +17,7 @@ public abstract class Game implements Runnable {
     public Game(int maxTurn, long time) {
         this.maxTurn = maxTurn;
         this.time = time;
-        this.currentTurn = 0;;
+        this.currentTurn = 0;
         this.isRunning = false;
     }
     
