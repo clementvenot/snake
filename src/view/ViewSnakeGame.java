@@ -13,11 +13,13 @@ import utils.Position;
 
 import java.util.ArrayList;
 
+/** Vue Swing qui synchronise le panneau graphique avec l'état de la partie de Snake. */
 public class ViewSnakeGame implements GameObserver {
 
     private JFrame frame;
     private final PanelSnakeGame panel;
 
+    /** Crée et affiche la fenêtre contenant le panneau de jeu fourni. */
     public ViewSnakeGame(PanelSnakeGame panel) {
         this.panel = panel;
 
@@ -32,6 +34,7 @@ public class ViewSnakeGame implements GameObserver {
         frame.setVisible(true);
     }
 
+    /** Convertit l'état de la partie en données d'affichage et actualise le panneau. */
     @Override
     public void update(Game game) {
         if (!(game instanceof SnakeGame)) {

@@ -15,9 +15,7 @@ import javax.swing.JPanel;
 
 import utils.*;
 
-
-
- // Classe qui permet de charger d'afficher le panneau du jeu à partir d'une carte et de listes d'agents avec leurs positions.
+/** Panneau Swing qui dessine la carte, les serpents et les objets de la partie. */
 public class PanelSnakeGame extends JPanel{
 
 	private static final long serialVersionUID = 1L;
@@ -48,6 +46,7 @@ public class PanelSnakeGame extends JPanel{
 
 	int cpt;
 
+	/** Crée le panneau avec les dimensions de la carte, ses murs et ses éléments initiaux. */
 	public PanelSnakeGame(int sizeX, int sizeY, boolean[][] walls, ArrayList<FeaturesSnake> featuresSnakes, ArrayList<FeaturesItem> featuresItems) {
 
 		this.sizeX = sizeX;
@@ -58,6 +57,7 @@ public class PanelSnakeGame extends JPanel{
 
 	}
 
+	/** Dessine le fond, les murs, les serpents et les objets sur le composant. */
 	public void paint(Graphics g){
 
 		fen_x = getSize().width;
@@ -106,6 +106,7 @@ public class PanelSnakeGame extends JPanel{
 	}
 
 
+	/** Dessine un serpent en tenant compte de sa direction, sa couleur et ses états. */
 	void paint_Snake(Graphics g, FeaturesSnake featuresSnake)
 	{
 
@@ -187,6 +188,7 @@ public class PanelSnakeGame extends JPanel{
 		}
 	}
 
+	/** Dessine l'image correspondant à l'objet sur sa case. */
 	void paint_Item(Graphics g, FeaturesItem featuresItem){
 
 
@@ -236,9 +238,7 @@ public class PanelSnakeGame extends JPanel{
 
 
 	}
-
-
-
+	/** Remplace les éléments affichés et demande le redessin du panneau. */
 	public void updateInfoGame( ArrayList<FeaturesSnake> featuresSnakes , ArrayList<FeaturesItem> featuresItems) {
 
 		this.featuresSnakes = featuresSnakes;
@@ -246,12 +246,12 @@ public class PanelSnakeGame extends JPanel{
 		repaint();
 
 	}
-
-
+	/** Retourne la largeur de la carte en cases. */
 	public int getSizeX() {
 		return sizeX;
 	}
 
+	/** Retourne la hauteur de la carte en cases. */
 	public int getSizeY() {
 		return sizeY;
 	}

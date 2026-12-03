@@ -5,8 +5,10 @@ import utils.FeaturesItem;
 import utils.ItemType;
 import utils.Position;
 
+/** Oriente le serpent vers la pomme en alternant les axes de déplacement. */
 public class DiagonalAppleStrategy implements AgentStrategy {
 
+    /** Choisit un déplacement légal vers la pomme, ou une solution de repli. */
     @Override
     public AgentAction chooseAction(Snake snake, SnakeGame game) {
         if (snake.getPositions().isEmpty()) {
@@ -53,6 +55,7 @@ public class DiagonalAppleStrategy implements AgentStrategy {
         return fallback(snake, game);
     }
 
+    /** Retourne le dernier déplacement légal, puis le premier déplacement légal disponible. */
     private AgentAction fallback(Snake snake, SnakeGame game) {
         AgentAction direction = snake.getLastAction();
         if (direction != null && game.isLegalMove(snake, direction)) {

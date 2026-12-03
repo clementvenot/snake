@@ -8,6 +8,7 @@ import model.GameObserver;
 
 import java.awt.*;
 
+/** Vue Swing des commandes de partie, de la vitesse et du numéro de tour. */
 public class ViewCommand implements GameObserver{
 
     private JFrame frame;
@@ -23,6 +24,7 @@ public class ViewCommand implements GameObserver{
     
     private AbstractController controller;
     
+    /** Construit et affiche la fenêtre de commande et ses composants. */
     public ViewCommand() {
 
         frame = new JFrame("Commande");
@@ -91,35 +93,43 @@ public class ViewCommand implements GameObserver{
         frame.setVisible(true);
     }
 
+    /** Retourne le bouton de redémarrage. */
     public JButton getRestartButton() {
         return restartButton;
     }
 
+    /** Retourne le bouton de lancement. */
     public JButton getLaunchButton() {
         return launchButton;
     }
 
+    /** Retourne le bouton d'avancement pas à pas. */
     public JButton getStepButton() {
         return stepButton;
     }
 
+    /** Retourne le bouton de mise en pause. */
     public JButton getPauseButton() {
         return pauseButton;
     }
 
+    /** Retourne le curseur de réglage de la vitesse. */
     public JSlider getSliderSpeed() {
         return sliderSpeed;
     }
 
+    /** Actualise le numéro de tour affiché. */
     public void setTurn(int turn) {
         labelTurn.setText("Turn : " + turn);
     }
     
+    /** Associe le contrôleur et connecte les actions de l'interface à ses commandes. */
     public void setController(AbstractController controller) {
         this.controller = controller;
         addButtonListener();
     }
     
+    /** Enregistre les écouteurs des boutons et du curseur de vitesse. */
     private void addButtonListener() {
 
         restartButton.addActionListener(e ->
@@ -139,6 +149,7 @@ public class ViewCommand implements GameObserver{
                         sliderSpeed.getValue()));
     }
     
+    /** Active les commandes correspondant à l'état initial de la partie. */
     public void setInitialState() {
         launchButton.setEnabled(true);
         stepButton.setEnabled(true);
@@ -146,6 +157,7 @@ public class ViewCommand implements GameObserver{
         restartButton.setEnabled(false);
     }
 
+    /** Active les commandes correspondant à une partie en cours. */
     public void setPlayingState() {
         launchButton.setEnabled(false);
         stepButton.setEnabled(false);
@@ -153,6 +165,7 @@ public class ViewCommand implements GameObserver{
         restartButton.setEnabled(true);
     }
 
+    /** Active les commandes correspondant à une partie en pause. */
     public void setPausedState() {
         launchButton.setEnabled(true);
         stepButton.setEnabled(true);
@@ -160,6 +173,7 @@ public class ViewCommand implements GameObserver{
         restartButton.setEnabled(true);
     }
 
+	/** Met à jour l'affichage du tour lorsque la partie notifie ses observateurs. */
 	@Override
 	public void update(Game game) {
 	    setTurn(game.getCurrentTurn());		

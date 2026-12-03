@@ -8,6 +8,7 @@ import utils.FeaturesSnake;
 import utils.ItemType;
 import utils.Position;
 
+/** Gère les tours, les déplacements, les collisions et les objets d'une partie de Snake. */
 public class SnakeGame extends Game{
 
     private static final int INVINCIBILITY_DURATION = 30;
@@ -21,11 +22,12 @@ public class SnakeGame extends Game{
     private ArrayList<FeaturesItem> items;
     private int invincibilityItemRespawnTurns;
 
-
+    /** Crée une partie de Snake utilisant la stratégie diagonale par défaut. */
     public SnakeGame(InputMap map, int maxTurn, long time) {
         this(map, maxTurn, time, new DiagonalAppleStrategy());
     }
 
+    /** Crée une partie de Snake avec la stratégie de déplacement spécifiée. */
     public SnakeGame(InputMap map, int maxTurn, long time, AgentStrategy agentStrategy) {
         super(maxTurn, time);
         this.map = map;
@@ -35,6 +37,7 @@ public class SnakeGame extends Game{
         this.agentStrategy = agentStrategy;
     }
 
+	/** Initialise les serpents et les objets de la carte, en garantissant les objets requis. */
 	@Override
 	protected void initializeGame() {
 		snakes = new ArrayList<Snake>();
@@ -48,10 +51,12 @@ public class SnakeGame extends Game{
 		invincibilityItemRespawnTurns = 0;
 	}
 
+	/** Construit un serpent à partir de ses caractéristiques initiales. */
 	protected Snake createSnake(FeaturesSnake featuresSnake) {
 		return new Snake(featuresSnake);
 	}
 
+	/** Met à jour les objets temporisés, choisit les actions et élimine les agents bloqués. */
 	@Override
 	protected void takeTurn() {
 	    updateInvincibilityItemRespawn();
@@ -80,6 +85,7 @@ public class SnakeGame extends Game{
 	    }
 	}
 
+	/** Indique si le serpent dispose d'au moins un déplacement légal. */
 	private boolean hasLegalMove(Snake snake) {
 	    for (AgentAction action : AgentAction.values()) {
 	        if (isLegalMove(snake, action)) {
@@ -89,6 +95,7 @@ public class SnakeGame extends Game{
 	    return false;
 	}
 
+	/** Vérifie qu'une action respecte les règles de direction, les murs et les collisions. */
 	public boolean isLegalMove(Snake agent, AgentAction action) {
 	    if (agent == null || action == null || agent.getPositions().isEmpty()) {
 	        return false;
@@ -113,6 +120,7 @@ public class SnakeGame extends Game{
 	            || agent.getPositions().size() > otherSnake.getPositions().size();
 	}
 
+	/** Indique si l'action inverse la direction actuellement suivie. */
 	private boolean isOpposite(AgentAction action, AgentAction currentDirection) {
 	    if (currentDirection == null) {
 	        return false;
@@ -123,6 +131,7 @@ public class SnakeGame extends Game{
 	            || (action == AgentAction.MOVE_RIGHT && currentDirection == AgentAction.MOVE_LEFT);
 	}
 
+	/** Déplace un serpent, applique les collisions et traite l'objet éventuellement ramassé. */
 	public void moveAgent(Snake agent, AgentAction action) {
 	    if (!isLegalMove(agent, action)) {
 	        return;
@@ -169,6 +178,7 @@ public class SnakeGame extends Game{
 	    }
 	}
 
+	/** Recherche un serpent occupant la case, en ignorant éventuellement un serpent donné. */
 	private Snake findSnakeAt(int x, int y, Snake excludedSnake) {
 	    for (Snake snake : snakes) {
 	        if (snake != excludedSnake && occupies(snake, x, y)) {
@@ -178,6 +188,7 @@ public class SnakeGame extends Game{
 	    return null;
 	}
 
+	/** Indique si une partie quelconque du serpent occupe la case indiquée. */
 	private boolean occupies(Snake snake, int x, int y) {
 	    for (Position position : snake.getPositions()) {
 	        if (position.getX() == x && position.getY() == y) {
@@ -187,6 +198,7 @@ public class SnakeGame extends Game{
 	    return false;
 	}
 
+	/** Indique si le corps du serpent, sans sa tête, occupe la case indiquée. */
 	private boolean occupiesBody(Snake snake, int x, int y) {
 	    for (int i = 1; i < snake.getPositions().size(); i++) {
 	        Position position = snake.getPositions().get(i);
@@ -197,6 +209,7 @@ public class SnakeGame extends Game{
 	    return false;
 	}
 
+	/** Recherche un objet placé sur la case indiquée. */
 	private FeaturesItem findItemAt(int x, int y) {
 	    for (FeaturesItem item : items) {
 	        if (item.getX() == x && item.getY() == y) {
@@ -206,6 +219,7 @@ public class SnakeGame extends Game{
 	    return null;
 	}
 
+	/** Crée un objet du type indiqué si aucun exemplaire n'est présent. */
 	private void ensureItemExists(ItemType itemType) {
 	    for (FeaturesItem item : items) {
 	        if (item.getItemType() == itemType) {
@@ -215,6 +229,7 @@ public class SnakeGame extends Game{
 	    spawnItem(itemType);
 	}
 
+	/** Décompte le délai de réapparition de l'objet d'invincibilité et le fait réapparaître. */
 	private void updateInvincibilityItemRespawn() {
 	    if (invincibilityItemRespawnTurns == 0) {
 	        return;
@@ -227,6 +242,7 @@ public class SnakeGame extends Game{
 	    }
 	}
 
+	/** Place un objet sur une case libre et indique si le placement a réussi. */
 	private boolean spawnItem(ItemType itemType) {
 	    ArrayList<Position> availablePositions = new ArrayList<>();
 	    for (int x = 0; x < map.getSizeX(); x++) {
@@ -248,10 +264,12 @@ public class SnakeGame extends Game{
 	    return false;
 	}
 
+	/** Indique si une case est occupée par un serpent. */
 	private boolean isOccupiedBySnake(int x, int y) {
 	    return findSnakeAt(x, y, null) != null;
 	}
 
+	/** Calcule la case suivante en appliquant le retour aux bords de la carte. */
 	private Position getNextPosition(Snake snake, AgentAction action) {
 	    Position head = snake.getPositions().get(0);
 	    int x = head.getX();
@@ -277,19 +295,23 @@ public class SnakeGame extends Game{
 	    return new Position(x, y);
 	}
 
+	/** Retourne les serpents encore présents dans la partie. */
 	public ArrayList<Snake> getSnakes() {
 	    return snakes;
 	}
 
+	/** Retourne les objets encore présents sur la carte. */
 	public ArrayList<FeaturesItem> getItems() {
 	    return items;
 	}
 
+	/** Indique si la partie de Snake est terminée. */
 	@Override
 	protected boolean isGameOver() {
 		return false;
 	}
 
+	/** Exécute les traitements de fin propres à la partie de Snake. */
 	@Override
 	protected void gameOver() {
 	}

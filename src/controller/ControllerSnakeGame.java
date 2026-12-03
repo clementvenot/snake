@@ -7,12 +7,15 @@ import view.PanelSnakeGame;
 import view.ViewCommand;
 import view.ViewSnakeGame;
 
+/** Assemble le contrôleur et les vues de la partie de Snake. */
 public class ControllerSnakeGame extends AbstractController {
 
+    /** Charge la carte par défaut et initialise l'interface de Snake. */
     public ControllerSnakeGame() {
         this(new InputMap("layouts/arena.lay"));
     }
 
+    /** Construit la partie et ses vues à partir de la carte fournie. */
     private ControllerSnakeGame(InputMap map) {
         super(new SnakeGame(map, 10000, 500));
 

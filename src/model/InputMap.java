@@ -19,6 +19,7 @@ import utils.Position;
 
 
 
+/** Charge une carte depuis un fichier et expose ses murs, serpents et objets initiaux. */
 public class InputMap implements Serializable {
 
 	private static final long serialVersionUID = 1L;
@@ -40,6 +41,7 @@ public class InputMap implements Serializable {
 	ColorSnake[] colorSnake = {ColorSnake.Green,ColorSnake.Red};
 	
 
+	/** Lit le fichier de carte et construit ses éléments de départ. */
 	public InputMap(String filename) {
 		
 		this.filename = filename;
@@ -152,25 +154,32 @@ public class InputMap implements Serializable {
 	
 
 	
+	/** Retourne la largeur de la carte en cases. */
 	public int getSizeX() {return(size_x);}
+
+	/** Retourne la hauteur de la carte en cases. */
 	public int getSizeY() {return(size_y);}
 	
 
 
 	
+	/** Retourne le chemin du fichier utilisé pour charger la carte. */
 	public String getFilename(){
 		return filename;
 	}
 
+	/** Retourne le tableau qui indique quelles cases sont des murs. */
 	public boolean[][] get_walls() {
 		return walls;
 	}
 	
 	
+	/** Retourne les caractéristiques des serpents positionnés sur la carte initiale. */
 	public ArrayList<FeaturesSnake> getStart_snakes() {
 		return start_snakes;
 	}
 
+	/** Retourne les objets présents sur la carte initiale. */
 	public ArrayList<FeaturesItem> getStart_items() {
 		return start_items;
 	}

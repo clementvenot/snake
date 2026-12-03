@@ -2,8 +2,10 @@ package model;
 
 import view.ViewCommand;
 
+/** État d'une partie en cours d'exécution automatique. */
 public class PlayingState implements GameState{
 	
+    /** Active les commandes disponibles pendant le déroulement de la partie. */
     @Override
     public void updateButtons(ViewCommand view) {
 
