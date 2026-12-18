@@ -9,7 +9,6 @@ import view.ViewCommand;
 public abstract class AbstractController {
 
 	protected Game game;
-	private GameState state;
 	protected ViewCommand viewCommand;
 
 	public AbstractController(Game game) {
@@ -17,7 +16,6 @@ public abstract class AbstractController {
 	}
 	
 	public void setState(GameState state) {
-	    this.state = state;
 	    state.updateButtons(viewCommand);
 	}
 
