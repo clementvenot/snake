@@ -8,26 +8,26 @@ import utils.FeaturesSnake;
 import utils.ItemType;
 import utils.Position;
 
-/** Gère les tours, les déplacements, les collisions et les objets d'une partie de Snake. */
 public class SnakeGame extends Game{
 
     private static final int INVINCIBILITY_DURATION = 30;
     private static final int INVINCIBILITY_ITEM_RESPAWN_DELAY = 60;
+    private static final int SICKNESS_DURATION = 20;
+    private static final int SICKNESS_ITEM_RESPAWN_DELAY = 60;
 	
     private final InputMap map;
     private final AgentStrategy agentStrategy;
+    private final AgentStrategy sickStrategy = new RandomAgentStrategy();
 
-	// liste d'agent
     private ArrayList<Snake> snakes;
     private ArrayList<FeaturesItem> items;
     private int invincibilityItemRespawnTurns;
+    private int sicknessItemRespawnTurns;
 
-    /** Crée une partie de Snake utilisant la stratégie diagonale par défaut. */
     public SnakeGame(InputMap map, int maxTurn, long time) {
-        this(map, maxTurn, time, new DiagonalAppleStrategy());
+        this(map, maxTurn, time, new IASnakeStrategy());
     }
 
-    /** Crée une partie de Snake avec la stratégie de déplacement spécifiée. */
     public SnakeGame(InputMap map, int maxTurn, long time, AgentStrategy agentStrategy) {
         super(maxTurn, time);
         this.map = map;
@@ -37,7 +37,6 @@ public class SnakeGame extends Game{
         this.agentStrategy = agentStrategy;
     }
 
-	/** Initialise les serpents et les objets de la carte, en garantissant les objets requis. */
 	@Override
 	protected void initializeGame() {
 		snakes = new ArrayList<Snake>();
@@ -48,22 +47,27 @@ public class SnakeGame extends Game{
 		items = new ArrayList<FeaturesItem>(map.getStart_items());
 		ensureItemExists(ItemType.APPLE);
 		ensureItemExists(ItemType.INVINCIBILITY_BALL);
+		ensureItemExists(ItemType.SICK_BALL);
 		invincibilityItemRespawnTurns = 0;
+		sicknessItemRespawnTurns = 0;
 	}
 
-	/** Construit un serpent à partir de ses caractéristiques initiales. */
 	protected Snake createSnake(FeaturesSnake featuresSnake) {
 		return new Snake(featuresSnake);
 	}
 
-	/** Met à jour les objets temporisés, choisit les actions et élimine les agents bloqués. */
 	@Override
 	protected void takeTurn() {
 	    updateInvincibilityItemRespawn();
+	    updateSicknessItemRespawn();
 	    ArrayList<Snake> protectedAtStart = new ArrayList<>();
+	    ArrayList<Snake> sickAtStart = new ArrayList<>();
 	    for (Snake snake : snakes) {
 	        if (snake.isInvincible()) {
 	            protectedAtStart.add(snake);
+	        }
+	        if (snake.isSick()) {
+	            sickAtStart.add(snake);
 	        }
 	    }
 
@@ -72,30 +76,46 @@ public class SnakeGame extends Game{
 	        if (!snakes.contains(snake)) {
 	            continue;
 	        }
-	        AgentAction action = agentStrategy.chooseAction(snake, this);
+	        if (!hasSafeMove(snake)) {
+	            snakes.remove(snake);
+	            continue;
+	        }
+	        AgentStrategy strategy = snake.isSick() ? sickStrategy : agentStrategy;
+	        AgentAction action = strategy.chooseAction(snake, this);
 	        if (action != null && isLegalMove(snake, action)) {
 	            moveAgent(snake, action);
-	        } else if (!hasLegalMove(snake)) {
-	            snakes.remove(snake);
 	        }
 	    }
 
 	    for (Snake snake : protectedAtStart) {
 	        snake.decrementInvincibilityTurn();
 	    }
+	    for (Snake snake : sickAtStart) {
+	        snake.decrementSicknessTurn();
+	    }
 	}
 
-	/** Indique si le serpent dispose d'au moins un déplacement légal. */
-	private boolean hasLegalMove(Snake snake) {
+	private boolean hasSafeMove(Snake snake) {
 	    for (AgentAction action : AgentAction.values()) {
-	        if (isLegalMove(snake, action)) {
+	        if (isSafeMove(snake, action)) {
 	            return true;
 	        }
 	    }
 	    return false;
 	}
 
-	/** Vérifie qu'une action respecte les règles de direction, les murs et les collisions. */
+	boolean isSafeMove(Snake agent, AgentAction action) {
+	    if (!isLegalMove(agent, action)) {
+	        return false;
+	    }
+	    Position next = getNextPosition(agent, action);
+	    int x = next.getX();
+	    int y = next.getY();
+	    Snake otherSnake = findSnakeAt(x, y, agent);
+	    return !map.get_walls()[x][y] && !occupiesBody(agent, x, y)
+	            && (otherSnake == null || !otherSnake.isInvincible());
+	}
+
 	public boolean isLegalMove(Snake agent, AgentAction action) {
 	    if (agent == null || action == null || agent.getPositions().isEmpty()) {
 	        return false;
@@ -107,20 +127,12 @@ public class SnakeGame extends Game{
 	    Position nextPosition = getNextPosition(agent, action);
 	    int nextX = nextPosition.getX();
 	    int nextY = nextPosition.getY();
-	    if (map.get_walls()[nextX][nextY]) {
-	        return false;
-	    }
-	    if (occupiesBody(agent, nextX, nextY)) {
-	        return false;
-	    }
-
 	    Snake otherSnake = findSnakeAt(nextX, nextY, agent);
 	    return otherSnake == null
 	            || otherSnake.isInvincible()
 	            || agent.getPositions().size() > otherSnake.getPositions().size();
 	}
 
-	/** Indique si l'action inverse la direction actuellement suivie. */
 	private boolean isOpposite(AgentAction action, AgentAction currentDirection) {
 	    if (currentDirection == null) {
 	        return false;
@@ -131,7 +143,6 @@ public class SnakeGame extends Game{
 	            || (action == AgentAction.MOVE_RIGHT && currentDirection == AgentAction.MOVE_LEFT);
 	}
 
-	/** Déplace un serpent, applique les collisions et traite l'objet éventuellement ramassé. */
 	public void moveAgent(Snake agent, AgentAction action) {
 	    if (!isLegalMove(agent, action)) {
 	        return;
@@ -140,6 +151,11 @@ public class SnakeGame extends Game{
 	    Position nextPosition = getNextPosition(agent, action);
 	    int nextX = nextPosition.getX();
 	    int nextY = nextPosition.getY();
+
+	    if (map.get_walls()[nextX][nextY] || occupiesBody(agent, nextX, nextY)) {
+	        snakes.remove(agent);
+	        return;
+	    }
 
 	    Snake otherSnake = findSnakeAt(nextX, nextY, agent);
 	    if (otherSnake != null) {
@@ -166,7 +182,7 @@ public class SnakeGame extends Game{
 	    agent.setLastAction(action);
 
 	    FeaturesItem eatenItem = findItemAt(nextX, nextY);
-	    if (eatenItem != null) {
+	    if (eatenItem != null && !agent.isSick()) {
 	        items.remove(eatenItem);
 	        if (eatenItem.getItemType() == ItemType.APPLE) {
 	            agent.grow();
@@ -174,11 +190,13 @@ public class SnakeGame extends Game{
 	        } else if (eatenItem.getItemType() == ItemType.INVINCIBILITY_BALL) {
 	            agent.activateInvincibility(INVINCIBILITY_DURATION);
 	            invincibilityItemRespawnTurns = INVINCIBILITY_ITEM_RESPAWN_DELAY;
+	        } else if (eatenItem.getItemType() == ItemType.SICK_BALL) {
+	            agent.activateSickness(SICKNESS_DURATION);
+	            sicknessItemRespawnTurns = SICKNESS_ITEM_RESPAWN_DELAY;
 	        }
 	    }
 	}
 
-	/** Recherche un serpent occupant la case, en ignorant éventuellement un serpent donné. */
 	private Snake findSnakeAt(int x, int y, Snake excludedSnake) {
 	    for (Snake snake : snakes) {
 	        if (snake != excludedSnake && occupies(snake, x, y)) {
@@ -188,7 +206,6 @@ public class SnakeGame extends Game{
 	    return null;
 	}
 
-	/** Indique si une partie quelconque du serpent occupe la case indiquée. */
 	private boolean occupies(Snake snake, int x, int y) {
 	    for (Position position : snake.getPositions()) {
 	        if (position.getX() == x && position.getY() == y) {
@@ -198,7 +215,6 @@ public class SnakeGame extends Game{
 	    return false;
 	}
 
-	/** Indique si le corps du serpent, sans sa tête, occupe la case indiquée. */
 	private boolean occupiesBody(Snake snake, int x, int y) {
 	    for (int i = 1; i < snake.getPositions().size(); i++) {
 	        Position position = snake.getPositions().get(i);
@@ -209,7 +225,6 @@ public class SnakeGame extends Game{
 	    return false;
 	}
 
-	/** Recherche un objet placé sur la case indiquée. */
 	private FeaturesItem findItemAt(int x, int y) {
 	    for (FeaturesItem item : items) {
 	        if (item.getX() == x && item.getY() == y) {
@@ -219,7 +234,6 @@ public class SnakeGame extends Game{
 	    return null;
 	}
 
-	/** Crée un objet du type indiqué si aucun exemplaire n'est présent. */
 	private void ensureItemExists(ItemType itemType) {
 	    for (FeaturesItem item : items) {
 	        if (item.getItemType() == itemType) {
@@ -229,7 +243,6 @@ public class SnakeGame extends Game{
 	    spawnItem(itemType);
 	}
 
-	/** Décompte le délai de réapparition de l'objet d'invincibilité et le fait réapparaître. */
 	private void updateInvincibilityItemRespawn() {
 	    if (invincibilityItemRespawnTurns == 0) {
 	        return;
@@ -242,7 +255,17 @@ public class SnakeGame extends Game{
 	    }
 	}
 
-	/** Place un objet sur une case libre et indique si le placement a réussi. */
+	private void updateSicknessItemRespawn() {
+	    if (sicknessItemRespawnTurns == 0) {
+	        return;
+	    }
+
+	    sicknessItemRespawnTurns--;
+	    if (sicknessItemRespawnTurns == 0 && !spawnItem(ItemType.SICK_BALL)) {
+	        sicknessItemRespawnTurns = 1;
+	    }
+	}
+
 	private boolean spawnItem(ItemType itemType) {
 	    ArrayList<Position> availablePositions = new ArrayList<>();
 	    for (int x = 0; x < map.getSizeX(); x++) {
@@ -264,13 +287,12 @@ public class SnakeGame extends Game{
 	    return false;
 	}
 
-	/** Indique si une case est occupée par un serpent. */
 	private boolean isOccupiedBySnake(int x, int y) {
 	    return findSnakeAt(x, y, null) != null;
 	}
 
 	/** Calcule la case suivante en appliquant le retour aux bords de la carte. */
-	private Position getNextPosition(Snake snake, AgentAction action) {
+	public Position getNextPosition(Snake snake, AgentAction action) {
 	    Position head = snake.getPositions().get(0);
 	    int x = head.getX();
 	    int y = head.getY();
@@ -295,25 +317,34 @@ public class SnakeGame extends Game{
 	    return new Position(x, y);
 	}
 
-	/** Retourne les serpents encore présents dans la partie. */
 	public ArrayList<Snake> getSnakes() {
 	    return snakes;
 	}
 
-	/** Retourne les objets encore présents sur la carte. */
+	public int getSizeX() {
+	    return map.getSizeX();
+	}
+
+	public int getSizeY() {
+	    return map.getSizeY();
+	}
+
+	public boolean isWall(int x, int y) {
+	    return map.get_walls()[x][y];
+	}
+
 	public ArrayList<FeaturesItem> getItems() {
 	    return items;
 	}
 
-	/** Indique si la partie de Snake est terminée. */
 	@Override
 	protected boolean isGameOver() {
-		return false;
+		return snakes == null || snakes.isEmpty();
 	}
 
-	/** Exécute les traitements de fin propres à la partie de Snake. */
 	@Override
 	protected void gameOver() {
+		System.out.println("Fin du jeu : tous les serpents ont été éliminés.");
 	}
 
 }

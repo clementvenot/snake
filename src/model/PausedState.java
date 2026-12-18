@@ -2,10 +2,8 @@ package model;
 
 import view.ViewCommand;
 
-/** État d'une partie suspendue, qui peut être relancée ou avancée pas à pas. */
 public class PausedState implements GameState{
 	
-    /** Active les commandes disponibles lorsque la partie est en pause. */
     @Override
     public void updateButtons(ViewCommand view) {
 

@@ -6,7 +6,6 @@ import utils.ColorSnake;
 import utils.FeaturesSnake;
 import utils.Position;
 
-/** Représente un serpent et son état courant sur la carte. */
 public class Snake {
 	
 	private ArrayList<Position> positions;
@@ -15,8 +14,8 @@ public class Snake {
 	private boolean isInvincible;
 	private boolean isSick;
 	private int invincibilityTurnsRemaining;
+	private int sicknessTurnsRemaining;
 	
-	/** Crée un serpent à partir de ses caractéristiques de départ. */
 	public Snake (FeaturesSnake feature) {
 		
 		this.positions = new ArrayList<Position>();
@@ -35,57 +34,57 @@ public class Snake {
 	public ArrayList<Position> getPositions() {
 		return positions;
 	}
-	/** Remplace la liste des positions du serpent. */
 	public void setPositions(ArrayList<Position> positions) {
 		this.positions = positions;
 	}
-	/** Retourne la dernière direction suivie par le serpent. */
 	public AgentAction getLastAction() {
 		return lastAction;
 	}
-	/** Définit la dernière direction suivie par le serpent. */
 	public void setLastAction(AgentAction lastAction) {
 		this.lastAction = lastAction;
 	}
-	/** Retourne la couleur associée au serpent. */
 	public ColorSnake getColorSnake() {
 		return colorSnake;
 	}
-	/** Définit la couleur associée au serpent. */
 	public void setColorSnake(ColorSnake colorSnake) {
 		this.colorSnake = colorSnake;
 	}
-	/** Indique si le serpent est actuellement invincible. */
 	public boolean isInvincible() {
 		return isInvincible;
 	}
-	/** Définit directement l'état d'invincibilité du serpent. */
 	public void setInvincible(boolean isInvincible) {
 		this.isInvincible = isInvincible;
 	}
-	/** Active l'invincibilité du serpent pour le nombre de tours indiqué. */
 	public void activateInvincibility(int turns) {
 		this.isInvincible = true;
 		this.invincibilityTurnsRemaining = turns;
 	}
-	/** Décrémente la durée restante d'invincibilité et la désactive à son terme. */
 	public void decrementInvincibilityTurn() {
 		if (invincibilityTurnsRemaining > 0 && --invincibilityTurnsRemaining == 0) {
 			isInvincible = false;
 		}
 	}
-	/** Indique si le serpent est malade. */
 	public boolean isSick() {
 		return isSick;
 	}
-	/** Définit l'état de maladie du serpent. */
 	public void setSick(boolean isSick) {
 		this.isSick = isSick;
+		if (!isSick) {
+			sicknessTurnsRemaining = 0;
+		}
+	}
+	public void activateSickness(int turns) {
+		this.isSick = true;
+		this.sicknessTurnsRemaining = turns;
+	}
+	public void decrementSicknessTurn() {
+		if (sicknessTurnsRemaining > 0 && --sicknessTurnsRemaining == 0) {
+			isSick = false;
+		}
 	}
 
-	/** Déplace le serpent d'une case dans la direction de sa dernière action. */
 	public void move() {
-		if (positions.isEmpty()) { // si le serpent est vide
+		if (positions.isEmpty()) {
 			return;
 		}
 
@@ -115,7 +114,6 @@ public class Snake {
 		}
 	}
 
-	/** Ajoute un segment à la queue du serpent. */
 	public void grow() {
 		if (positions.isEmpty()) {
 			return;

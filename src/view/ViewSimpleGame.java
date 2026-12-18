@@ -7,13 +7,11 @@ import model.GameObserver;
 
 import java.awt.*;
 
-/** Vue Swing minimale qui affiche le numéro de tour d'une partie. */
 public class ViewSimpleGame implements GameObserver{
 
     private JFrame frame;
     private JLabel labelTurn;
 
-    /** Crée et affiche la fenêtre contenant le numéro de tour. */
     public ViewSimpleGame() {
 
         frame = new JFrame();
@@ -38,12 +36,10 @@ public class ViewSimpleGame implements GameObserver{
         frame.setVisible(true);
     }
 
-    /** Actualise le numéro de tour affiché. */
     public void setTurn(int turn) {
         labelTurn.setText("Turn : " + turn);
     }
 
-	/** Met à jour l'affichage à la suite d'une notification de la partie. */
 	@Override
 	public void update(Game game) {
 	    setTurn(game.getCurrentTurn());		
